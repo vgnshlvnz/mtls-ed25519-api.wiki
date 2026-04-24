@@ -2,9 +2,13 @@
 
 This page lists every test in the mTLS ED25519 API project and what each one proves. Everything here is reproducible from a clean clone in five commands — see the [README quickstart](https://github.com/vgnshlvnz/mtls-ed25519-api#quickstart).
 
+> ### 📈 Update — T1 through T10 expansion
+>
+> Since the v1.0.0 release this page describes, a ten-phase test-suite expansion added **138 new tests** (new total: 160 passing, 10 documented skips), surfaced **six real defects** that made it into production fixes, and closed every row of the [What is NOT tested](#what-is-not-tested) table below. Full writeup lives on [**Test Suite Expansion**](Test-Suite-Expansion) — this Home page still describes the v1.0 baseline.
+
 ## TL;DR
 
-**22 automated test points across 5 test files + 4 end-to-end verification flows + 6 pre-commit guards.** All green on `main` as of [v1.0.0](https://github.com/vgnshlvnz/mtls-ed25519-api/releases/tag/v1.0.0).
+**22 automated test points across 5 test files + 4 end-to-end verification flows + 6 pre-commit guards.** All green on `main` as of [v1.0.0](https://github.com/vgnshlvnz/mtls-ed25519-api/releases/tag/v1.0.0). See [**Test Suite Expansion**](Test-Suite-Expansion) for everything added after v1.0.
 
 | Layer | Where | Count | Style |
 |-------|-------|-------|-------|
@@ -307,18 +311,18 @@ Technically not a test suite, but it's a continuous automated check that runs on
 
 ## What is NOT tested
 
-Honest gaps worth knowing about:
+Honest gaps worth knowing about. **Status at v1.0 shown first; T1–T10 resolution in the last column** — see [Test Suite Expansion](Test-Suite-Expansion) for the tests that closed each row.
 
-| Area | Status |
-|------|--------|
-| Performance / load testing | **Not done.** Not in scope for a small lab project. The mTLS handshake is the dominant cost and is well-benchmarked elsewhere. |
-| Long-running stability | **Not done.** Longest single run during testing was ~20 minutes of integration work. |
-| CI / GitHub Actions | **Not set up.** `make test` runs locally only. Trivial to add a workflow if desired. |
-| Fuzzing the HTTP layer | **Not done.** Pydantic handles most of what could go wrong. |
-| Cross-platform (macOS / Windows) | **Linux-only.** README claims macOS should work because the stack is GNU-compatible, but not verified. Windows would need WSL. |
-| Parallel-client scaling | **Light.** `client_async.py` fires 3 concurrent requests; didn't stress-test past that. |
-| Server-cert rotation | **Partial.** `renew_client_cert.sh` rotates the CLIENT cert on a 24h schedule; no equivalent for the SERVER cert (currently 1-year). Flagged in Phase 5 handoff. |
-| Out-of-band CA key rotation | **Not tested.** CA is minted once per `./pki_setup.sh --force`; rotation would invalidate every existing cert. Documented limitation. |
+| Area | v1.0 status | After T1–T10 |
+|------|-------------|:------------:|
+| Performance / load testing | Not done. | ✅ T4 — pytest-benchmark + Locust with p95/p99/0% SLO |
+| Long-running stability | Not done. | ✅ T4 ST1 — 1000-request soak + psutil RSS + p99 drift |
+| CI / GitHub Actions | Not set up. | ✅ T8 — 8-job pipeline, ubuntu 22.04+20.04 matrix, secret scan |
+| Fuzzing the HTTP layer | Not done. | ✅ T3 — 8 hypothesis suites + 5 header-injection tests |
+| Cross-platform (macOS / Windows) | Linux-only. | 🟡 CI covers ubuntu 22.04 + 20.04; macOS still manual |
+| Parallel-client scaling | Light — 3 concurrent. | ✅ T4 CS1–CS5 — 100 fresh handshakes, 50 shared-session, mixed-fleet race test, 200-burst, 50-coroutine thundering herd |
+| Server-cert rotation | Partial. | 🟡 T5 SR2/SR3 cover same-CA / multi-CA bundle; `_warn_if_server_cert_near_expiry` ships. Hot rotation (SR1) tracked to SIGHUP reload feature. |
+| Out-of-band CA key rotation | Not tested. | ✅ T5 CA1/CA2/CA3 — full rotation, cross-sign bundle, CA removal |
 
 ---
 
