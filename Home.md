@@ -9,6 +9,10 @@ This page lists every test in the mTLS ED25519 API project and what each one pro
 > ### 📈 Update — v1.1 nginx termination layer (N1–N5)
 >
 > A five-phase nginx integration adds a new termination mode: client ↔ nginx (:443, mTLS) ↔ FastAPI (plain HTTP, `NGINX_MODE=true`). Ships **+43 tests** including the critical **ND1** header-injection defence, surfaces three real hardening issues (nginx `proxy_set_header` scope, OSS nginx CN extraction, nginx `ssl_verify_client` app-layer 400 vs handshake-fail), and adds CI jobs 9 + 10. Full page: [**Nginx Termination v1.1**](Nginx-Termination-v1-1).
+>
+> ### 📈 Update — v1.2 nginx-only authentication (N1v2–N5v2)
+>
+> Architectural rewrite that removes v1.1's hybrid. nginx becomes the **sole** authentication boundary; FastAPI is auth-blind plain HTTP on `127.0.0.1:8443`. `middleware.py` and `tls.py` are **deleted**; `config.py` is stripped to an empty stub. The CN allowlist lives exclusively in `nginx/nginx.conf`'s `map $ssl_client_cn $cn_allowed` block. **42 tests** cover the new architecture: 23 auth + 9 plain-FastAPI + 4 structural (ST1-ST3 fail CI if any FastAPI-side auth reappears) + 3 perf + 3 concurrency. Benchmarks show deny-at-nginx (~418 µs) is strictly cheaper than allow (~832 µs) — the single-layer model's measurable win. No ND1 test in v1.2 — "there is nothing to bypass." Full page: [**Nginx-Only Auth v1.2**](Nginx-Only-Auth-v1-2).
 
 ## TL;DR
 
