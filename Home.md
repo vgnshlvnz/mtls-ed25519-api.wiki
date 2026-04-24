@@ -5,6 +5,10 @@ This page lists every test in the mTLS ED25519 API project and what each one pro
 > ### 📈 Update — T1 through T10 expansion
 >
 > Since the v1.0.0 release this page describes, a ten-phase test-suite expansion added **138 new tests** (new total: 160 passing, 10 documented skips), surfaced **six real defects** that made it into production fixes, and closed every row of the [What is NOT tested](#what-is-not-tested) table below. Full writeup lives on [**Test Suite Expansion**](Test-Suite-Expansion) — this Home page still describes the v1.0 baseline.
+>
+> ### 📈 Update — v1.1 nginx termination layer (N1–N5)
+>
+> A five-phase nginx integration adds a new termination mode: client ↔ nginx (:443, mTLS) ↔ FastAPI (plain HTTP, `NGINX_MODE=true`). Ships **+43 tests** including the critical **ND1** header-injection defence, surfaces three real hardening issues (nginx `proxy_set_header` scope, OSS nginx CN extraction, nginx `ssl_verify_client` app-layer 400 vs handshake-fail), and adds CI jobs 9 + 10. Full page: [**Nginx Termination v1.1**](Nginx-Termination-v1-1).
 
 ## TL;DR
 
@@ -313,16 +317,19 @@ Technically not a test suite, but it's a continuous automated check that runs on
 
 Honest gaps worth knowing about. **Status at v1.0 shown first; T1–T10 resolution in the last column** — see [Test Suite Expansion](Test-Suite-Expansion) for the tests that closed each row.
 
-| Area | v1.0 status | After T1–T10 |
-|------|-------------|:------------:|
-| Performance / load testing | Not done. | ✅ T4 — pytest-benchmark + Locust with p95/p99/0% SLO |
-| Long-running stability | Not done. | ✅ T4 ST1 — 1000-request soak + psutil RSS + p99 drift |
-| CI / GitHub Actions | Not set up. | ✅ T8 — 8-job pipeline, ubuntu 22.04+20.04 matrix, secret scan |
-| Fuzzing the HTTP layer | Not done. | ✅ T3 — 8 hypothesis suites + 5 header-injection tests |
-| Cross-platform (macOS / Windows) | Linux-only. | 🟡 CI covers ubuntu 22.04 + 20.04; macOS still manual |
-| Parallel-client scaling | Light — 3 concurrent. | ✅ T4 CS1–CS5 — 100 fresh handshakes, 50 shared-session, mixed-fleet race test, 200-burst, 50-coroutine thundering herd |
-| Server-cert rotation | Partial. | 🟡 T5 SR2/SR3 cover same-CA / multi-CA bundle; `_warn_if_server_cert_near_expiry` ships. Hot rotation (SR1) tracked to SIGHUP reload feature. |
-| Out-of-band CA key rotation | Not tested. | ✅ T5 CA1/CA2/CA3 — full rotation, cross-sign bundle, CA removal |
+| Area | v1.0 status | After T1–T10 | After v1.1 (nginx) |
+|------|-------------|:------------:|:------------------:|
+| Performance / load testing | Not done. | ✅ T4 — pytest-benchmark + Locust with p95/p99/0% SLO | ✅ N4 — nginx-path NP1..NP4 + NginxMTLSUser |
+| Long-running stability | Not done. | ✅ T4 ST1 — 1000-request soak + psutil RSS + p99 drift | — |
+| CI / GitHub Actions | Not set up. | ✅ T8 — 8-job pipeline, ubuntu 22.04+20.04 matrix, secret scan | ✅ N5 — jobs 9 + 10 (nginx-config-lint, nginx-auth-tests with explicit ND1) |
+| Fuzzing the HTTP layer | Not done. | ✅ T3 — 8 hypothesis suites + 5 header-injection tests | — |
+| Cross-platform (macOS / Windows) | Linux-only. | 🟡 CI covers ubuntu 22.04 + 20.04; macOS still manual | 🟡 unchanged |
+| Parallel-client scaling | Light — 3 concurrent. | ✅ T4 CS1–CS5 | ✅ N4 NC1–NC4 — 50 valid, mixed fleet (20/10/10), burst, restart |
+| Server-cert rotation | Partial. | 🟡 T5 SR2/SR3 + `_warn_if_server_cert_near_expiry`. Hot rotation (SR1) tracked to SIGHUP reload. | 🟡 nginx `-s reload` now handles it cleanly |
+| Out-of-band CA key rotation | Not tested. | ✅ T5 CA1/CA2/CA3 | — |
+| Reverse proxy / mTLS termination | Not covered. | — | ✅ **N1–N5** — nginx config lint, 27 auth tests incl. ND1 |
+| Header trust model (proxy forwarding) | Not applicable. | — | ✅ SI-1..SI-4 in middleware |
+| Edge CRL enforcement at TLS layer | Python-only. | — | 🟡 `ssl_crl` wired; NE1..NE4 lifecycle deferred |
 
 ---
 
